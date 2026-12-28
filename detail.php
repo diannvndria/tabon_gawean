@@ -10,16 +10,7 @@ if (empty($tabel) || $id <= 0) {
     exit;
 }
 
-// Ambil data detail layanan berdasarkan tabel dan ID
-$res = supabase_request('/rest/v1/' . urlencode($tabel) . '?id=eq.' . $id . '&limit=1');
-$layanan = $res['data'][0] ?? null;
-
-if (!$layanan) {
-    echo "<script>alert('Data layanan tidak ditemukan!'); window.location.href='index.php';</script>";
-    exit;
-}
-
-// Pemetaan slug dan nama modul untuk tombol navigasi kembali
+// Pemetaan slug dan nama modul untuk validasi tabel & tombol navigasi kembali
 $map_divisi = [
     'layanan_keuangan'     => ['nama' => 'Keuangan', 'slug' => 'keuangan'],
     'layanan_kepegawaian'  => ['nama' => 'Kepegawaian', 'slug' => 'kepegawaian'],
@@ -33,12 +24,33 @@ $map_divisi = [
     'layanan_diseminasi'   => ['nama' => 'Diseminasi & Dokumentasi', 'slug' => 'diseminasi-dokumentasi']
 ];
 
+if (!isset($map_divisi[$tabel]) && $tabel !== 'layanan_dinamis') {
+    echo "<script>alert('Tabel layanan tidak valid!'); window.location.href='index.php';</script>";
+    exit;
+}
+
+// Ambil data detail layanan berdasarkan tabel dan ID
+$res = supabase_request('/rest/v1/' . urlencode($tabel) . '?id=eq.' . $id . '&limit=1');
+$layanan = $res['data'][0] ?? null;
+
+if (!$layanan) {
+    echo "<script>alert('Data layanan tidak ditemukan!'); window.location.href='index.php';</script>";
+    exit;
+}
+
 if ($tabel === 'layanan_dinamis' && !empty($layanan['slug_modul'])) {
     $slug_kembali = $layanan['slug_modul'];
     $nama_tim = ucwords(str_replace('-', ' ', $slug_kembali));
 } else {
     $slug_kembali = $map_divisi[$tabel]['slug'] ?? '';
     $nama_tim = $map_divisi[$tabel]['nama'] ?? 'Tim';
+}
+
+// Enforce RBAC: Division Admin hanya boleh mengakses detail milik divisinya sendiri
+if (!boleh_akses_divisi($nama_tim, $slug_kembali)) {
+    http_response_code(403);
+    echo "<script>alert('Akses ditolak! Anda hanya dapat mengakses data divisi Anda sendiri.'); window.location.href='index.php';</script>";
+    exit;
 }
 
 $link_kembali = !empty($slug_kembali) ? 'divisi.php?slug=' . urlencode($slug_kembali) : 'index.php';

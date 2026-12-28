@@ -35,13 +35,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user  = $query['data'][0] ?? null;
 
         if ($user) {
-            // Set session login
+            // Set session login dengan role ternormalisasi
             $_SESSION['user'] = [
                 'id'     => $user['id'],
                 'nama'   => $user['nama'],
                 'email'  => $user['email'],
-                'role'   => $user['role'],     // admin, ketua_tim, pegawai
-                'divisi' => $user['divisi']    // divisi binaan ketua tim
+                'role'   => normalize_role($user['role'] ?? 'pegawai'),
+                'divisi' => $user['divisi'] ?? null
             ];
             header('Location: index.php');
             exit;

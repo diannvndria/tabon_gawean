@@ -1,5 +1,6 @@
 <?php
-require_once 'koneksi.php';
+require_once __DIR__ . '/auth.php';
+cek_role(['admin']);
 
 $pesan_sukses = '';
 $pesan_error  = '';
